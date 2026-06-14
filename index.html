@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculate Xp FTK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: monospace; background-color: #F0E6D2; }
+    .pixel-box { border: 4px solid black; box-shadow: 4px 4px 0px 0px #000; }
+    .pixel-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px 0px #000; }
+    @keyframes float {
+      0% { opacity: 0; transform: translate(-50%, 10px); }
+      30% { opacity: 1; transform: translate(-50%, -5px); }
+      100% { opacity: 0; transform: translate(-50%, -25px); }
+    }
+    .anim-float { animation: float 0.8s steps(8) forwards; }
+  </style>
+</head>
+<body class="text-slate-950 p-4 sm:p-6 flex flex-col items-center">
+
+  <header class="w-full max-w-4xl bg-white pixel-box p-4 mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-black">🎮 CALCULATE XP FTK</h1>
+      <p class="text-[10px] text-stone-500 font-bold uppercase">Pixel Light Companion</p>
+    </div>
+    <button id="soundBtn" onclick="toggleSound()" class="pixel-btn px-3 py-1.5 text-xs font-black bg-stone-200 border-4 border-black shadow-[4px_4px_0px_0px_#000]">
+      SOUND: [OFF]
+    </button>
+  </header>
+
+  <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-6">
+    <!-- Left Panel: Live Simulator -->
+    <main class="md:col-span-7 flex flex-col gap-6">
+      <div class="bg-white pixel-box p-4 relative">
+        <div class="bg-black text-white px-2 py-0.5 text-[9px] font-bold absolute -top-3 left-4 border-2 border-black">LIVE_STATS</div>
+        
+        <div class="grid grid-cols-2 gap-3 mt-2 mb-4">
+          <div class="bg-[#FAF7F0] border-2 border-black p-2 select-none relative overflow-hidden">
+            <span class="text-[9px] font-bold block text-stone-600">[BASE XP]</span>
+            <span class="text-sm font-black text-stone-850 mt-1 block">1,000 XP</span>
+            <span class="text-[8px] font-bold bg-red-100 text-red-700 px-1 border border-red-350 absolute top-2 right-2">LOCKED</span>
+          </div>
+          
+          <div class="bg-[#FAF7F0] border-2 border-black p-2">
+            <span class="text-[9px] font-bold block text-stone-600">[RATE / 10S]</span>
+            <input id="rate" type="text" inputmode="numeric" value="15" oninput="sanitize(this)" class="w-full bg-transparent font-black text-sm outline-none border-b-2 border-stone-300 focus:border-black" placeholder="0" />
+            <span id="rateLabel" class="text-[9px] text-stone-400 block mt-0.5">+15 XP</span>
+          </div>
+        </div>
+
+        <!-- LCD Screen -->
+        <div class="bg-neutral-900 text-green-400 border-4 border-double border-neutral-700 p-5 text-center relative overflow-hidden">
+          <div id="floater" class="absolute bottom-6 left-1/2 -translate-x-1/2 font-black text-lg text-yellow-300 hidden"></div>
+          <span class="text-[9px] tracking-widest text-emerald-500 uppercase block">Total Live Account XP</span>
+          <div id="liveXpDisplay" class="text-2xl sm:text-4xl font-black text-white my-1">1,000</div>
+          
+          <div class="mt-3 max-w-xs mx-auto">
+            <div class="flex justify-between text-[9px] text-stone-400 font-bold mb-1">
+              <span>CHARGE STATUS</span>
+              <span id="timerDisplay">10.0s</span>
+            </div>
+            <div id="barGrid" class="grid grid-cols-10 gap-1 bg-black p-0.5 border-2 border-neutral-700">
+              <!-- Bar segments populated by JS -->
+            </div>
+          </div>
+
+          <div class="flex gap-2 justify-center mt-4 pt-3 border-t border-neutral-800">
+            <button id="playBtn" onclick="togglePlay()" class="px-2.5 py-1 text-[10px] font-black border-2 border-white bg-red-600 text-white">[PAUSE]</button>
+            <button onclick="resetBase()" class="px-2 py-1 text-[10px] bg-stone-800 border-2 border-neutral-600 text-white">RESET BASE</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2 justify-end mt-4 pt-3 border-t-2 border-dashed border-black">
+          <button onclick="injectXp(100)" class="pixel-btn px-2 py-0.5 text-[10px] bg-stone-100 border-2 border-black hover:bg-yellow-300 font-bold shadow-[2px_2px_0px_0px_#000]">+100</button>
+          <button onclick="injectXp(500)" class="pixel-btn px-2 py-0.5 text-[10px] bg-stone-100 border-2 border-black hover:bg-yellow-300 font-bold shadow-[2px_2px_0px_0px_#000]">+500</button>
+          <button onclick="injectXp(1000)" class="pixel-btn px-2 py-0.5 text-[10px] bg-stone-100 border-2 border-black hover:bg-yellow-300 font-bold shadow-[2px_2px_0px_0px_#000]">+1,000</button>
+        </div>
+      </div>
+
+      <!-- Quick Rates Conversion -->
+      <div class="bg-white pixel-box p-4">
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="bg-[#FAF7F0] border border-black p-1"><span class="text-[8px] font-bold block text-stone-500">1 MIN</span><span id="minStat" class="text-xs font-black">90</span></div>
+          <div class="bg-[#FAF7F0] border border-black p-1"><span class="text-[8px] font-bold block text-stone-500">1 HOUR</span><span id="hourStat" class="text-xs font-black">5,400</span></div>
+          <div class="bg-[#FAF7F0] border border-black p-1"><span class="text-[8px] font-bold block text-stone-500">1 DAY</span><span id="dayStat" class="text-xs font-black">129,600</span></div>
+          <div class="bg-[#FAF7F0] border border-black p-1"><span class="text-[8px] font-bold block text-stone-500">1 WEEK</span><span id="weekStat" class="text-xs font-black">907,200</span></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Panel: Projections & Milestones -->
+    <aside class="md:col-span-5 flex flex-col gap-6">
+      <!-- Projection -->
+      <div class="bg-white pixel-box p-4 relative">
+        <div class="bg-blue-600 text-white px-2 py-0.5 text-[9px] font-bold absolute -top-3 left-4 border-2 border-black">CALCULATOR.CFG</div>
+        <p class="text-[10px] font-bold text-stone-600 mt-2 mb-3 uppercase">Input Duration Menu:</p>
+        
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="bg-stone-50 border border-black p-1.5 text-center">
+            <span class="text-[8px] font-bold block text-stone-500">Days</span>
+            <input id="days" type="text" inputmode="numeric" value="1" oninput="sanitize(this)" class="w-full text-center font-black bg-white border border-black text-xs outline-none" placeholder="0" />
+          </div>
+          <div class="bg-stone-50 border border-black p-1.5 text-center">
+            <span class="text-[8px] font-bold block text-stone-500">Hours</span>
+            <input id="hours" type="text" inputmode="numeric" value="0" oninput="sanitize(this, 23)" class="w-full text-center font-black bg-white border border-black text-xs outline-none" placeholder="0" />
+          </div>
+          <div class="bg-stone-50 border border-black p-1.5 text-center">
+            <span class="text-[8px] font-bold block text-stone-500">Mins</span>
+            <input id="mins" type="text" inputmode="numeric" value="0" oninput="sanitize(this, 59)" class="w-full text-center font-black bg-white border border-black text-xs outline-none" placeholder="0" />
+          </div>
+        </div>
+
+        <div class="bg-amber-100 border-2 border-black p-3 text-xs font-bold flex flex-col gap-1.5">
+          <div class="flex justify-between">
+            <span>XP EARNED:</span>
+            <span id="projEarned" class="text-blue-700">+129,600 XP</span>
+          </div>
+          <div class="flex justify-between border-t border-black/10 pt-1.5">
+            <span>TOTAL ESTIMATED:</span>
+            <span id="projTotal" class="text-black">130,600 XP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Goals -->
+      <div class="bg-white pixel-box p-4 relative">
+        <div class="bg-purple-600 text-white px-2 py-0.5 text-[9px] font-bold absolute -top-3 left-4 border-2 border-black">MILESTONE.INI</div>
+        
+        <div class="mt-2 mb-3">
+          <label class="text-[10px] font-bold text-stone-600 block uppercase mb-1">Target XP Goal:</label>
+          <input id="target" type="text" inputmode="numeric" value="5000" oninput="sanitize(this)" class="w-full bg-stone-50 border-2 border-black p-1.5 font-black text-xs outline-none" placeholder="0" />
+          <span id="targetLabel" class="text-[9px] text-stone-400 block mt-1">5,000 XP</span>
+        </div>
+
+        <div id="goalOutput" class="bg-[#FAF7F0] border-2 border-black p-3 text-xs">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="w-full max-w-4xl text-center text-[10px] text-stone-500 border-t border-stone-300 mt-6 pt-4 uppercase">
+    © Calculate XP FTK • Standard formatted values
+  </footer>
+
+  <script>
+    const STARTING_BASE_XP = 1000;
+    let xp = STARTING_BASE_XP;
+    let time = 10.0;
+    let isPlaying = true;
+    let sound = false;
+
+    const fmt = v => Math.max(0, Math.round(v)).toLocaleString('en-US');
+
+    // Strips non-numeric characters and handles leading zeros cleanly
+    function sanitize(input, max = Infinity) {
+      let val = input.value.replace(/[^0-9]/g, '');
+      if (val.length > 1 && val.startsWith('0')) {
+        val = val.replace(/^0+/, '');
+      }
+      const num = val === '' ? 0 : parseInt(val, 10);
+      if (num > max) {
+        input.value = String(max);
+      } else {
+        input.value = val;
+      }
+      updateCalculations();
+    }
+
+    function toggleSound() {
+      sound = !sound;
+      document.getElementById('soundBtn').textContent = `SOUND: ${sound ? '[ON]' : '[OFF]'}`;
+      document.getElementById('soundBtn').className = `pixel-btn px-3 py-1.5 text-xs font-black border-4 border-black shadow-[4px_4px_0px_0px_#000] ${sound ? 'bg-yellow-300' : 'bg-stone-200'}`;
+    }
+
+    function beep() {
+      if (!sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(440, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08);
+        g.gain.setValueAtTime(0.04, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.15);
+      } catch {}
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      const btn = document.getElementById('playBtn');
+      btn.textContent = isPlaying ? '[PAUSE]' : '[RESUME]';
+      btn.className = `px-2.5 py-1 text-[10px] font-black border-2 border-white ${isPlaying ? 'bg-red-600 text-white' : 'bg-emerald-500 text-black'}`;
+    }
+
+    function resetBase() {
+      xp = STARTING_BASE_XP;
+      time = 10.0;
+      updateCalculations();
+    }
+
+    function triggerFloater(amount) {
+      const fl = document.getElementById('floater');
+      fl.textContent = `+${fmt(amount)} XP`;
+      fl.classList.remove('hidden', 'anim-float');
+      void fl.offsetWidth; // trigger reflow
+      fl.classList.add('anim-float');
+    }
+
+    function injectXp(amount) {
+      xp += amount;
+      triggerFloater(amount);
+      beep();
+      updateCalculations();
+    }
+
+    // Main Engine Tick Loop
+    setInterval(() => {
+      if (!isPlaying) return;
+      time = parseFloat((time - 0.1).toFixed(1));
+      if (time <= 0.1) {
+        const rate = parseInt(document.getElementById('rate').value) || 0;
+        xp += rate;
+        if (rate > 0) {
+          triggerFloater(rate);
+          beep();
+        }
+        time = 10.0;
+      }
+      updateTimerUI();
+    }, 100);
+
+    function updateTimerUI() {
+      document.getElementById('timerDisplay').textContent = `${time.toFixed(1)}s`;
+      const segmentsFilled = Math.floor(10.0 - time);
+      let barHtml = '';
+      for (let i = 0; i < 10; i++) {
+        barHtml += `<div class="h-3 ${i < segmentsFilled ? 'bg-emerald-400' : 'bg-neutral-800'}"></div>`;
+      }
+      document.getElementById('barGrid').innerHTML = barHtml;
+      document.getElementById('liveXpDisplay').textContent = fmt(xp);
+      
+      // Update running totals continuously
+      updateCalculations(true);
+    }
+
+    function updateCalculations(fromTick = false) {
+      const rate = parseInt(document.getElementById('rate').value) || 0;
+      const target = parseInt(document.getElementById('target').value) || 0;
+      const days = parseInt(document.getElementById('days').value) || 0;
+      const hours = parseInt(document.getElementById('hours').value) || 0;
+      const mins = parseInt(document.getElementById('mins').value) || 0;
+
+      // Update Rate Helpers
+      document.getElementById('rateLabel').textContent = `+${fmt(rate)} XP`;
+      document.getElementById('targetLabel').textContent = `${fmt(target)} XP`;
+
+      // Conversions
+      document.getElementById('minStat').textContent = fmt(rate * 6);
+      document.getElementById('hourStat').textContent = fmt(rate * 360);
+      document.getElementById('dayStat').textContent = fmt(rate * 8640);
+      document.getElementById('weekStat').textContent = fmt(rate * 60480);
+
+      // Projections
+      const projSecs = (days * 86400) + (hours * 3600) + (mins * 60);
+      const projEarned = Math.round((projSecs / 10) * rate);
+      document.getElementById('projEarned').textContent = `+${fmt(projEarned)} XP`;
+      document.getElementById('projTotal').textContent = `${fmt(xp + projEarned)} XP`;
+
+      // Goal Milestones
+      const xpNeeded = target - xp;
+      const goalBox = document.getElementById('goalOutput');
+      if (xpNeeded <= 0) {
+        goalBox.innerHTML = `<div class="text-emerald-600 font-bold text-center">🏆 GOAL REACHED!</div>`;
+      } else if (rate <= 0) {
+        goalBox.innerHTML = `<div class="text-stone-500 font-bold text-center">⚠ INCREMENT SPEED IS 0</div>`;
+      } else {
+        const secsNeeded = (xpNeeded / rate) * 10;
+        const remD = Math.floor(secsNeeded / 86400);
+        const remH = Math.floor((secsNeeded % 86400) / 3600);
+        const remM = Math.floor((secsNeeded % 3600) / 60);
+        
+        goalBox.innerHTML = `
+          <div class="flex flex-col gap-2">
+            <div class="flex justify-between text-[10px] font-bold">
+              <span>REMAINING XP:</span>
+              <span>${fmt(xpNeeded)} XP</span>
+            </div>
+            <div class="bg-yellow-100 border border-black p-1.5 text-center font-black">
+              ${remD}d ${remH}h ${remM}m
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Init
+    updateTimerUI();
+  </script>
+</body>
+</html>
+                  
